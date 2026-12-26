@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Quiz</title>
+  <title>Quizzes</title>
   <style>
     body {
       font-family: sans-serif;
@@ -12,7 +12,6 @@
       padding: 0 20px;
       line-height: 1.5;
     }
-    button { padding: 8px 16px; }
     ul { padding-left: 20px; }
   </style>
 </head>
@@ -22,24 +21,5 @@
     <li><a href="Light-Energy-quiz.html">Light Energy Quiz</a></li>
     <li><a href="capital-quiz.html">Capital Quiz</a></li>
   </ul>
-
-  <h2>Sample Quiz</h2>
-  <p>What is 2 + 2?</p>
-  <form id="quiz">
-    <label><input type="radio" name="answer" value="3"> 3</label><br>
-    <label><input type="radio" name="answer" value="4"> 4</label><br>
-    <label><input type="radio" name="answer" value="5"> 5</label><br>
-    <p><button type="submit">Check Answer</button></p>
-  </form>
-  <p id="result" aria-live="polite"></p>
-
-  <script>
-    document.getElementById("quiz").addEventListener("submit", function (event) {
-      event.preventDefault();
-      const answer = document.querySelector('input[name="answer"]:checked');
-      document.getElementById("result").textContent =
-        answer && answer.value === "4" ? "Correct!" : "Try again.";
-    });
-  </script>
 </body>
 </html>
