@@ -46,7 +46,10 @@
 
   <script>
     document.getElementById("capital-quiz").addEventListener("submit", function (event) {
-      event.preventEvent;
+      event.preventDefault();
+      const answer = document.querySelector('input[name="answer"]:checked');
+      document.getElementById("result").textContent =
+        answer && answer.value === "Tokyo" ? "Correct!" : "Try again.";
     });
   </script>
 </body>
