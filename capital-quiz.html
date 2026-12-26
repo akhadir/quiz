@@ -1,0 +1,53 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Capital Cities Quiz</title>
+  <style>
+    body {
+      font-family: sans-serif;
+      max-width: 600px;
+      margin: 40px auto;
+      padding: 0 20px;
+      background: #f5f7fa;
+      color: #1f2937;
+    }
+
+    .quiz {
+      background: white;
+      border-radius: 8px;
+      padding: 24px;
+      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.08);
+    }
+
+    button {
+      padding: 8px 16px;
+      border: 0;
+      border-radius: 4px;
+      background: #2563eb;
+      color: white;
+      cursor: pointer;
+    }
+  </style>
+</head>
+<body>
+  <main class="quiz">
+    <h1>Capital Cities Quiz</h1>
+    <p>What is the capital of Japan?</p>
+    <form id="capital-quiz">
+      <label><input type="radio" name="answer" value="Kyoto"> Kyoto</label><br>
+      <label><input type="radio" name="answer" value="Tokyo"> Tokyo</label><br>
+      <label><input type="radio" name="answer" value="Osaka"> Osaka</label><br>
+      <p><button type="submit">Check Answer</button></p>
+    </form>
+    <p id="result" aria-live="polite"></p>
+  </main>
+
+  <script>
+    document.getElementById("capital-quiz").addEventListener("submit", function (event) {
+      event.preventEvent;
+    });
+  </script>
+</body>
+</html>
