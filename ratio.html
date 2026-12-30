@@ -195,6 +195,21 @@
   }
   .tick-label.reached { fill: #0e83bf; }
   .tick-line { stroke: #62abd4; stroke-width: 2; stroke-dasharray: 5 5; opacity: .72; }
+  .part-band { opacity: 0; transition: opacity .4s ease; pointer-events: none; }
+  .part-band.visible { opacity: 1; animation: bandPop .55s ease-out; }
+  .tick { opacity: 0; transition: opacity .4s ease; }
+  .tick.visible { opacity: 1; }
+  .tick.visible .tick-line { animation: tickDraw .5s ease-out; }
+  @keyframes bandPop {
+    0% { opacity: .1; filter: brightness(1.8); }
+    55% { opacity: 1; filter: brightness(1.35); }
+    100% { opacity: 1; filter: brightness(1); }
+  }
+  @keyframes tickDraw {
+    from { stroke-dashoffset: 160; }
+    to { stroke-dashoffset: 0; }
+  }
+  .question-card.intro-mode .q-speak { opacity: .45; }
   .bubble { animation: bubbleRise 4.5s ease-in-out infinite; }
   .bubble.b2 { animation-delay: -1.6s; }
   .bubble.b3 { animation-delay: -3s; }
@@ -462,6 +477,9 @@
             </g>
           </g>
 
+          <!-- Equal portion bands: revealed one by one before the question -->
+          <g id="partBands" clip-path="url(#waterClip)"></g>
+
           <!-- Falling pour droplet (visible through the glass) -->
           <path id="dropAnim" d="M0 -9 C6 -1 8 3 8 6 A8 8 0 1 1 -8 6 C-8 3 -6 -1 0 -9 Z" fill="#59cdfa" opacity="0"/>
 
@@ -669,7 +687,9 @@
   const ui = {
     progress: $("progress"), questionText: $("questionText"), questionSub: $("questionSub"),
     qSpeak: $("qSpeak"), cupDrop: $("cupDrop"), partsHint: $("partsHint"),
-    ticks: $("ticks"), waterRect: $("waterRect"), waterWave: $("waterWave"),
+    questionCard: document.querySelector(".question-card"),
+    partBands: $("partBands"), ticks: $("ticks"),
+    waterRect: $("waterRect"), waterWave: $("waterWave"),
     bubbles: $("bubbles"), dropAnim: $("dropAnim"), countBadge: $("countBadge"),
     filledCount: $("filledCount"), countLabel: $("countLabel"), cup: $("cupBtn"),
     tapHint: $("tapHint"), pourBtn: $("pourBtn"), undoBtn: $("undoBtn"),
@@ -694,6 +714,9 @@
   let drag = null;
   let suppressClick = false;
   let successTimer = null;
+  let introTimers = [];
+  let introToken = 0;
+  let introRunning = false;
   let token = 0;
   let displayLevel = 0;    // animated visual level (in parts, 0..parts)
   let targetLevel = 0;
@@ -723,11 +746,30 @@
   /* =========================================================
      5. TICK MARKS & WATER RENDERING
      ========================================================= */
+  /** Alternating translucent bands showing the cup's equal portions. */
+  function buildPartBands(parts) {
+    ui.partBands.innerHTML = "";
+    const bandHeight = BODY_HEIGHT / parts;
+    for (let i = 1; i <= parts; i++) {
+      const rect = document.createElementNS("http://www.w3.org/2000/svg", "rect");
+      rect.setAttribute("class", "part-band");
+      rect.setAttribute("data-part", String(i));
+      rect.setAttribute("x", "48");
+      rect.setAttribute("width", "164");
+      rect.setAttribute("y", (BODY_BOTTOM - i * bandHeight).toFixed(2));
+      rect.setAttribute("height", bandHeight.toFixed(2));
+      rect.setAttribute("fill", i % 2 ? "#ffffff" : "#cdeeff");
+      rect.setAttribute("fill-opacity", i % 2 ? ".34" : ".22");
+      ui.partBands.appendChild(rect);
+    }
+  }
+
   function buildTicks(parts) {
     ui.ticks.innerHTML = "";
     for (let i = 1; i <= parts; i++) {
       const y = BODY_BOTTOM - (i / parts) * BODY_HEIGHT;
       const g = document.createElementNS("http://www.w3.org/2000/svg", "g");
+      g.setAttribute("class", "tick");
       g.setAttribute("data-part", String(i));
 
       const line = document.createElementNS("http://www.w3.org/2000/svg", "line");
@@ -840,7 +882,7 @@
   function setFilled(nextValue, withSplash) {
     const parts = current().parts;
     const clamped = Math.max(0, Math.min(parts, Math.trunc(Number(nextValue) || 0)));
-    if (clamped === filled || solved) return;
+    if (clamped === filled || introRunning || solved) return;
     const rising = clamped > filled;
     filled = clamped;
     targetLevel = filled;
@@ -860,13 +902,14 @@
     ui.cupDrop.setAttribute(
       "aria-label",
       "Cup with " + s.parts + " equal parts, " + filled + " of " + s.parts +
-      " parts filled. Drop the cup here or press Enter to pour one part."
+      " parts filled. Drop the jug here or press Enter to pour one part."
     );
     updateTicks();
-    ui.pourBtn.disabled = solved || filled >= s.parts;
-    ui.undoBtn.disabled = solved || filled <= 0;
-    ui.emptyBtn.disabled = solved || filled <= 0;
-    ui.checkBtn.disabled = solved;
+    ui.pourBtn.disabled = introRunning || solved || filled >= s.parts;
+    ui.undoBtn.disabled = introRunning || solved || filled <= 0;
+    ui.emptyBtn.disabled = introRunning || solved || filled <= 0;
+    ui.checkBtn.disabled = introRunning || solved;
+    ui.qSpeak.disabled = introRunning;
   }
 
   function afterChange() {
@@ -882,10 +925,70 @@
     }
   }
 
+  function clearIntroTimers() {
+    introTimers.forEach(clearTimeout);
+    introTimers = [];
+  }
+
+  /** Reveal the cup's equal portions one by one BEFORE showing/asking the question. */
+  function playIntro() {
+    clearIntroTimers();
+    introToken += 1;
+    const myToken = introToken;
+    const s = current();
+    introRunning = true;
+
+    buildPartBands(s.parts);
+    buildTicks(s.parts);
+    ui.questionCard.classList.add("intro-mode");
+    ui.questionText.textContent = "Watch! Let's split the cup into " + s.parts + " equal parts…";
+    ui.questionSub.textContent = "";
+    ui.partsHint.textContent = "0 of " + s.parts + " equal parts";
+    ui.feedback.textContent = "";
+    renderState();
+
+    const bands = ui.partBands.children;
+    const ticks = ui.ticks.children;
+    function revealPart(i) {
+      if (introToken !== myToken) return;
+      if (bands[i - 1]) bands[i - 1].classList.add("visible");
+      if (ticks[i - 1]) ticks[i - 1].classList.add("visible");
+      ui.partsHint.textContent = i + " of " + s.parts + " equal parts";
+    }
+    function finish() {
+      if (introToken !== myToken) return;
+      introRunning = false;
+      clearIntroTimers();
+      for (let k = 0; k < bands.length; k++) bands[k].classList.add("visible");
+      for (let k = 0; k < ticks.length; k++) ticks[k].classList.add("visible");
+      ui.questionCard.classList.remove("intro-mode");
+      ui.questionText.textContent = s.question;
+      ui.questionSub.textContent = "This cup has " + s.parts + " equal parts";
+      ui.partsHint.textContent = s.parts + " equal parts";
+      renderState();
+      if (started) speakQuestion();
+    }
+
+    if (reduceMotion) {
+      for (let k = 0; k < bands.length; k++) bands[k].classList.add("visible");
+      for (let k = 0; k < ticks.length; k++) ticks[k].classList.add("visible");
+      finish();
+      return;
+    }
+
+    for (let i = 1; i <= s.parts; i++) {
+      introTimers.push(setTimeout(function () { revealPart(i); }, 280 + (i - 1) * 420));
+    }
+    introTimers.push(setTimeout(finish, 280 + s.parts * 420 + 320));
+  }
+
   function buildScenario() {
     const s = current();
     token += 1;
     clearTimeout(successTimer);
+    clearIntroTimers();
+    introToken += 1;
+    introRunning = false;
     cancelFx();
     if (speechOK) window.speechSynthesis.cancel();
 
@@ -898,6 +1001,7 @@
     ui.dropAnim.setAttribute("opacity", "0");
     if (levelAnim) { cancelAnimationFrame(levelAnim); levelAnim = null; }
 
+    ui.questionCard.classList.remove("intro-mode");
     ui.questionText.textContent = s.question;
     ui.questionSub.textContent = "This cup has " + s.parts + " equal parts";
     ui.partsHint.textContent = s.parts + " equal parts";
@@ -908,10 +1012,12 @@
     ui.cupDrop.classList.remove("selected-target", "zone-hover");
     ui.tapHint.innerHTML = "Drag me onto the cup!<br>or tap me, then tap the cup";
 
+    buildPartBands(s.parts);
     buildTicks(s.parts);
     renderProgress();
     renderState();
     drawWater();
+    if (started) playIntro();
   }
 
   function renderProgress() {
@@ -924,7 +1030,7 @@
   }
 
   function checkFill() {
-    if (solved || !started) return;
+    if (solved || introRunning || !started) return;
     const s = current();
     const res = RatioLogic.scenarioResult(filled, s.parts, s.targetParts);
     if (res.met) {
@@ -978,7 +1084,7 @@
   }
 
   function onPointerDown(e) {
-    if (!started || solved) return;
+    if (!started || introRunning || solved) return;
     if (e.pointerType === "mouse" && e.button !== 0) return;
     const rect = ui.cup.getBoundingClientRect();
     drag = {
@@ -1040,7 +1146,7 @@
   window.addEventListener("blur", function () { if (drag) cleanupDrag(); });
 
   function selectCup() {
-    if (!started || solved) return;
+    if (!started || introRunning || solved) return;
     cupSelected = !cupSelected;
     ui.cup.classList.toggle("selected", cupSelected);
     ui.cupDrop.classList.toggle("selected-target", cupSelected);
@@ -1057,7 +1163,7 @@
     selectCup();
   });
   ui.cupDrop.addEventListener("click", function () {
-    if (suppressClick || !started || solved) return;
+    if (suppressClick || !started || introRunning || solved) return;
     if (cupSelected) {
       cupSelected = false;
       ui.cup.classList.remove("selected");
@@ -1069,7 +1175,7 @@
   ui.cupDrop.addEventListener("keydown", function (e) {
     if (e.key === "Enter" || e.key === " ") {
       e.preventDefault();
-      if (!started || solved) return;
+      if (!started || introRunning || solved) return;
       cupSelected = false;
       ui.cup.classList.remove("selected");
       ui.cupDrop.classList.remove("selected-target");
@@ -1244,17 +1350,16 @@
     started = true;
     ui.startOverlay.hidden = true;
     if (!speechOK) ui.feedback.textContent = "Sound is not available here, but all the words are right on screen! 😊";
-    speakQuestion();
+    playIntro();
   });
-  ui.qSpeak.addEventListener("click", speakQuestion);
-  ui.pourBtn.addEventListener("click", function () { if (started) pourOnePart(); });
-  ui.undoBtn.addEventListener("click", function () { if (started) pourBackOnePart(); });
-  ui.emptyBtn.addEventListener("click", function () { if (started) emptyCup(); });
+  ui.qSpeak.addEventListener("click", function () { if (!introRunning) speakQuestion(); });
+  ui.pourBtn.addEventListener("click", function () { if (started && !introRunning) pourOnePart(); });
+  ui.undoBtn.addEventListener("click", function () { if (started && !introRunning) pourBackOnePart(); });
+  ui.emptyBtn.addEventListener("click", function () { if (started && !introRunning) emptyCup(); });
   ui.checkBtn.addEventListener("click", checkFill);
   ui.nextBtn.addEventListener("click", function () {
     scenarioIndex = (scenarioIndex + 1) % SCENARIOS.length;
     buildScenario();
-    speakQuestion();
   });
 
   buildScenario();
