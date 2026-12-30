@@ -1,0 +1,1271 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>Fill the Bottle — Fun Ratios &amp; Fractions</title>
+<style>
+  :root {
+    --cream: #f2fbff;
+    --ink: #1d3e57;
+    --muted: #5b7c93;
+    --sky: #63c8f5;
+    --sky-dark: #1892cc;
+    --blue: #2f9fe0;
+    --mint: #58d6a8;
+    --mint-dark: #1da97c;
+    --yellow: #ffd45c;
+    --orange: #ff8a3d;
+    --orange-dark: #e66b1f;
+    --card: #ffffff;
+    --shadow: 0 8px 0 rgba(40, 120, 170, .12), 0 14px 28px rgba(40, 120, 170, .10);
+  }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  [hidden] { display: none !important; }
+  html, body { margin: 0; padding: 0; min-height: 100%; }
+  body {
+    font-family: "Nunito", "Comic Sans MS", "Trebuchet MS", system-ui, -apple-system, sans-serif;
+    color: var(--ink);
+    background:
+      radial-gradient(circle at 10% 8%, #ffefb8 0 20%, transparent 20.5%),
+      radial-gradient(circle at 92% 16%, #d5f6e8 0 19%, transparent 19.5%),
+      radial-gradient(circle at 82% 90%, #cbeaff 0 22%, transparent 22.5%),
+      linear-gradient(180deg, #eefaff 0%, #ddf2ff 100%);
+    background-attachment: fixed;
+    overflow-x: hidden;
+  }
+  #fx {
+    position: fixed;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    pointer-events: none;
+    z-index: 50;
+  }
+  .app {
+    position: relative;
+    z-index: 1;
+    max-width: 980px;
+    margin: 0 auto;
+    padding: 14px 16px 34px;
+  }
+  .topbar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    flex-wrap: wrap;
+    margin-bottom: 12px;
+  }
+  .brand { display: flex; align-items: center; gap: 9px; }
+  .brand-icon { font-size: 32px; line-height: 1; }
+  h1 {
+    margin: 0;
+    font-size: clamp(20px, 3.6vw, 28px);
+    font-weight: 900;
+    letter-spacing: -.02em;
+    color: #165a82;
+  }
+  .progress { display: flex; align-items: center; gap: 7px; }
+  .progress-label {
+    font-size: 13px;
+    font-weight: 800;
+    color: var(--muted);
+    margin-right: 3px;
+  }
+  .dot {
+    width: 14px; height: 14px;
+    border-radius: 50%;
+    background: #cfe8f6;
+    border: 2px solid #add4ea;
+    transition: transform .25s, background .25s;
+  }
+  .dot.done { background: var(--mint); border-color: var(--mint-dark); }
+  .dot.current { background: var(--sky); border-color: var(--sky-dark); transform: scale(1.3); }
+
+  /* Question card */
+  .question-card {
+    background: linear-gradient(135deg, #fffdf6 0%, #e7f7ff 100%);
+    border: 4px solid var(--sky);
+    border-radius: 26px;
+    box-shadow: var(--shadow);
+    padding: 15px 18px;
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    margin-bottom: 16px;
+  }
+  .q-icon { font-size: 34px; flex: none; }
+  .q-body { flex: 1; min-width: 0; }
+  .q-text {
+    font-size: clamp(19px, 3.4vw, 29px);
+    font-weight: 900;
+    line-height: 1.24;
+    color: #165a82;
+  }
+  .q-sub {
+    margin-top: 5px;
+    font-size: clamp(13px, 2.1vw, 16px);
+    font-weight: 800;
+    color: var(--sky-dark);
+  }
+  .q-speak {
+    flex: none;
+    width: 52px; height: 52px;
+    border: 3px solid #38b4e8;
+    border-radius: 50%;
+    background: #fff;
+    font-size: 25px;
+    cursor: pointer;
+    box-shadow: 0 4px 0 #2b9ed0;
+    transition: transform .12s, box-shadow .12s;
+  }
+  .q-speak:hover { transform: translateY(-2px); }
+  .q-speak:active { transform: translateY(3px); box-shadow: 0 1px 0 #2b9ed0; }
+  .q-speak:focus-visible, .btn:focus-visible, .cup:focus-visible, .bottle-drop:focus-visible {
+    outline: 4px solid var(--orange-dark);
+    outline-offset: 3px;
+  }
+
+  /* Stage */
+  .stage {
+    display: grid;
+    grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr);
+    gap: 14px;
+    align-items: start;
+  }
+  .panel {
+    background: var(--card);
+    border: 4px solid #c2e7fb;
+    border-radius: 28px;
+    box-shadow: var(--shadow);
+    padding: 14px 14px 16px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+  }
+  .section-label {
+    font-size: clamp(15px, 2.4vw, 19px);
+    font-weight: 900;
+    color: #165a82;
+    margin: 0 0 10px;
+    display: flex;
+    align-items: baseline;
+    gap: 8px;
+    flex-wrap: wrap;
+    justify-content: center;
+    text-align: center;
+  }
+  .hint {
+    font-size: 12px;
+    font-weight: 800;
+    color: var(--muted);
+    background: #eef9ff;
+    padding: 3px 10px;
+    border-radius: 999px;
+    border: 2px solid #d4efff;
+  }
+
+  /* Bottle drop zone */
+  .bottle-drop {
+    position: relative;
+    width: 100%;
+    max-width: 315px;
+    border: 4px dashed #9ad8f7;
+    border-radius: 24px;
+    background: radial-gradient(ellipse at 50% 70%, #ffffff 0 46%, #e6f7ff 100%);
+    padding: 6px 4px;
+    cursor: pointer;
+    touch-action: none;
+    transition: transform .16s, border-color .16s, background .16s, box-shadow .16s;
+  }
+  .bottle-drop.zone-hover, .bottle-drop.selected-target {
+    border-color: var(--mint-dark);
+    background: #e6fff4;
+    transform: scale(1.03);
+    box-shadow: 0 0 0 6px rgba(88, 214, 168, .28);
+  }
+  #bottleSvg { display: block; width: 100%; height: auto; pointer-events: none; }
+  .tick-label {
+    font-family: "Nunito", "Comic Sans MS", sans-serif;
+    font-size: 16px;
+    font-weight: 900;
+    fill: #5b7c93;
+    transition: fill .2s;
+  }
+  .tick-label.reached { fill: #0e83bf; }
+  .tick-line { stroke: #62abd4; stroke-width: 2; stroke-dasharray: 5 5; opacity: .72; }
+  .bubble { animation: bubbleRise 4.5s ease-in-out infinite; }
+  .bubble.b2 { animation-delay: -1.6s; }
+  .bubble.b3 { animation-delay: -3s; }
+  @keyframes bubbleRise {
+    0%, 100% { transform: translateY(0); }
+    50% { transform: translateY(-12px); }
+  }
+
+  /* Live count */
+  .count-badge {
+    display: inline-flex;
+    align-items: baseline;
+    gap: 6px;
+    background: #eaf7ff;
+    border: 3px solid #a6dcf9;
+    border-radius: 999px;
+    padding: 5px 16px;
+    margin-top: 12px;
+    justify-content: center;
+  }
+  .count-number {
+    display: inline-block;
+    font-size: 28px;
+    font-weight: 900;
+    line-height: 1.05;
+    color: #0e83bf;
+    transform-origin: center;
+  }
+  .count-label { font-size: 14px; font-weight: 800; color: var(--muted); }
+  .count-badge.celebrate { background: #e6fff4; border-color: var(--mint); }
+  .count-badge.celebrate .count-number { color: var(--mint-dark); animation: badgePop .8s cubic-bezier(.2, 1.6, .4, 1) 2; }
+  @keyframes badgePop { 0%, 100% { transform: scale(1); } 45% { transform: scale(1.35); } }
+
+  /* Cup */
+  .cup-wrap {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 8px;
+    padding: 8px 0 4px;
+  }
+  .cup {
+    width: clamp(120px, 24vw, 158px);
+    height: clamp(130px, 26vw, 170px);
+    border: 0;
+    padding: 0;
+    background: transparent;
+    cursor: grab;
+    touch-action: none;
+    user-select: none;
+    -webkit-user-select: none;
+    -webkit-user-drag: none;
+    filter: drop-shadow(0 8px 6px rgba(31, 130, 185, .24));
+    transition: transform .15s ease;
+    animation: bob 2.6s ease-in-out infinite;
+  }
+  .cup:hover { animation: none; transform: translateY(-4px) rotate(-4deg); }
+  .cup.selected { animation: none; transform: translateY(-7px) scale(1.1); filter: drop-shadow(0 0 10px #58d6a8) drop-shadow(0 8px 6px rgba(31,130,185,.24)); }
+  .cup.is-dragging { visibility: hidden; }
+  .cup svg { display: block; width: 100%; height: 100%; pointer-events: none; }
+  @keyframes bob { 0%, 100% { transform: translateY(0) rotate(-2deg); } 50% { transform: translateY(-7px) rotate(2deg); } }
+  .tap-hint {
+    font-size: 14px;
+    font-weight: 800;
+    color: var(--muted);
+    text-align: center;
+    line-height: 1.35;
+  }
+  .drag-ghost {
+    position: fixed;
+    left: 0; top: 0;
+    margin: 0;
+    pointer-events: none;
+    z-index: 100;
+    transform-origin: center;
+    filter: drop-shadow(0 14px 12px rgba(31, 130, 185, .35));
+  }
+  .drag-ghost svg { display: block; width: 100%; height: 100%; pointer-events: none; }
+
+  /* Controls & feedback */
+  .controls {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 9px;
+    margin-top: 14px;
+    width: 100%;
+  }
+  .btn {
+    font-family: inherit;
+    font-size: clamp(14px, 2.1vw, 17px);
+    font-weight: 900;
+    border-radius: 999px;
+    padding: 10px 18px;
+    min-height: 48px;
+    border: 3px solid transparent;
+    cursor: pointer;
+    box-shadow: 0 5px 0 rgba(40, 120, 170, .16);
+    transition: transform .12s, box-shadow .12s, filter .12s;
+    color: var(--ink);
+  }
+  .btn:hover { filter: brightness(1.04); transform: translateY(-2px); }
+  .btn:active { transform: translateY(4px); box-shadow: 0 1px 0 rgba(40, 120, 170, .16); }
+  .btn:disabled { opacity: .55; cursor: default; transform: none; }
+  .btn-primary { background: var(--sky); color: #fff; border-color: var(--sky-dark); }
+  .btn-secondary { background: #fff; border-color: #7fd3b5; color: #0e6d50; }
+  .btn-ghost { background: #f2faff; border-color: #b9e0f7; color: #2a6486; }
+  .btn-next { background: var(--mint); border-color: var(--mint-dark); color: #074e39; font-size: clamp(17px, 2.8vw, 21px); padding: 13px 30px; }
+  .btn-start {
+    background: var(--sky);
+    color: #fff;
+    border-color: var(--sky-dark);
+    font-size: 22px;
+    padding: 16px 34px;
+    min-height: 62px;
+  }
+  .feedback {
+    min-height: 26px;
+    margin: 14px 4px 4px;
+    text-align: center;
+    font-size: clamp(15px, 2.4vw, 18px);
+    font-weight: 800;
+    color: #0f6f9e;
+  }
+
+  /* Success */
+  .success-card {
+    background: linear-gradient(135deg, #eafff5 0%, #e8f7ff 100%);
+    border: 4px solid var(--mint);
+    border-radius: 26px;
+    box-shadow: var(--shadow);
+    padding: 18px 16px 20px;
+    text-align: center;
+    margin: 8px 0 14px;
+    animation: cardIn .45s cubic-bezier(.2, 1.5, .4, 1);
+  }
+  @keyframes cardIn {
+    from { opacity: 0; transform: scale(.82) translateY(14px); }
+    to { opacity: 1; transform: scale(1) translateY(0); }
+  }
+  .success-title { font-size: clamp(19px, 3.2vw, 27px); font-weight: 900; color: #0e7d5d; }
+  .equation {
+    font-size: clamp(48px, 10vw, 78px);
+    font-weight: 900;
+    line-height: 1.08;
+    color: #165a82;
+    margin: 4px 0 0;
+    text-shadow: 0 3px 0 #bceaff;
+  }
+  .fraction-name {
+    font-size: clamp(19px, 3.6vw, 30px);
+    font-weight: 900;
+    color: #d96a1c;
+    letter-spacing: .02em;
+  }
+  .success-line {
+    font-size: clamp(14px, 2.3vw, 18px);
+    font-weight: 800;
+    color: var(--muted);
+    margin: 4px 0 14px;
+  }
+
+  /* Start overlay */
+  .overlay {
+    position: fixed;
+    inset: 0;
+    z-index: 80;
+    background: linear-gradient(160deg, rgba(198, 240, 255, .96), rgba(255, 236, 190, .96));
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 20px;
+  }
+  .start-card {
+    background: #fffdf8;
+    border: 5px solid var(--sky);
+    border-radius: 32px;
+    box-shadow: 0 14px 0 rgba(40, 120, 170, .18), 0 22px 50px rgba(40, 120, 170, .2);
+    padding: 30px 26px;
+    max-width: 450px;
+    width: 100%;
+    text-align: center;
+  }
+  .start-emoji { font-size: 76px; line-height: 1; animation: bob 2.2s ease-in-out infinite; }
+  .start-card h2 { margin: 12px 0 8px; font-size: clamp(26px, 5vw, 34px); font-weight: 900; color: #165a82; }
+  .start-card p { margin: 0 0 20px; font-size: 17px; font-weight: 700; line-height: 1.45; color: var(--muted); }
+  .start-note { margin-top: 12px; font-size: 14px; font-weight: 800; color: var(--muted); }
+
+  @media (max-width: 720px) {
+    .app { padding: 10px 10px 26px; }
+    .stage { grid-template-columns: 1fr; }
+    .panel { padding: 12px 10px 14px; }
+    .question-card { padding: 12px; gap: 10px; border-radius: 20px; }
+    .q-icon { font-size: 26px; }
+    .q-speak { width: 46px; height: 46px; font-size: 22px; }
+    .bottle-drop { max-width: 275px; }
+    .cup { width: 122px; height: 132px; }
+    .btn { padding: 10px 14px; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after { animation-duration: .001ms !important; animation-iteration-count: 1 !important; transition-duration: .001ms !important; }
+  }
+</style>
+</head>
+<body>
+<canvas id="fx" aria-hidden="true"></canvas>
+
+<div class="app" id="app">
+  <header class="topbar">
+    <div class="brand"><span class="brand-icon" aria-hidden="true">💧</span><h1>Water &amp; Fractions</h1></div>
+    <div class="progress" id="progress" aria-label="Lesson progress"></div>
+  </header>
+
+  <section class="question-card" aria-label="Question card">
+    <span class="q-icon" aria-hidden="true">❓</span>
+    <div class="q-body">
+      <div class="q-text" id="questionText"></div>
+      <div class="q-sub" id="questionSub"></div>
+    </div>
+    <button class="q-speak" id="qSpeak" type="button" aria-label="Replay the question">🔊</button>
+  </section>
+
+  <div class="stage">
+    <section class="panel" aria-label="The bottle">
+      <div class="section-label">🫙 The glass bottle <span class="hint" id="partsHint">4 equal parts</span></div>
+      <div class="bottle-drop" id="bottleDrop" role="button" tabindex="0" aria-label="Bottle. Drop the cup here or press Enter to pour one part.">
+        <svg id="bottleSvg" viewBox="0 0 300 380" aria-hidden="true">
+          <defs>
+            <linearGradient id="glassGrad" x1="0" y1="0" x2="1" y2="0">
+              <stop offset="0" stop-color="#ffffff" stop-opacity=".62"/>
+              <stop offset=".16" stop-color="#dff3ff" stop-opacity=".16"/>
+              <stop offset=".5" stop-color="#ffffff" stop-opacity=".04"/>
+              <stop offset=".84" stop-color="#cfeaff" stop-opacity=".14"/>
+              <stop offset="1" stop-color="#ffffff" stop-opacity=".58"/>
+            </linearGradient>
+            <linearGradient id="waterGrad" gradientUnits="userSpaceOnUse" x1="0" y1="108" x2="0" y2="344">
+              <stop offset="0" stop-color="#6dd8ff" stop-opacity=".9"/>
+              <stop offset=".55" stop-color="#35a9ea" stop-opacity=".94"/>
+              <stop offset="1" stop-color="#1c86cd" stop-opacity=".96"/>
+            </linearGradient>
+            <linearGradient id="corkGrad" x1="0" y1="0" x2="1" y2="0">
+              <stop offset="0" stop-color="#e9c696"/>
+              <stop offset=".5" stop-color="#d7a86c"/>
+              <stop offset="1" stop-color="#c28e52"/>
+            </linearGradient>
+            <clipPath id="waterClip">
+              <rect x="48" y="108" width="164" height="232" rx="14"/>
+            </clipPath>
+          </defs>
+
+          <!-- Soft ground shadow -->
+          <ellipse cx="130" cy="354" rx="88" ry="10" fill="#9fd3ee" opacity=".32"/>
+
+          <!-- Clear glass bottle body (translucent back wall) -->
+          <path d="M106 42 L106 64 C106 84 48 84 48 110 L48 326 Q48 344 66 344 L194 344 Q212 344 212 326 L212 110 C212 84 154 84 154 64 L154 42 Z"
+                fill="url(#glassGrad)" stroke="#a9d6ee" stroke-width="5" stroke-linejoin="round"/>
+
+          <!-- Water: clipped inside the bottle body -->
+          <g clip-path="url(#waterClip)">
+            <rect id="waterRect" x="46" y="340" width="168" height="0" fill="url(#waterGrad)"/>
+            <path id="waterWave" d="" fill="url(#waterGrad)" opacity="0"/>
+            <g id="bubbles" opacity="0" fill="#ffffff">
+              <circle class="bubble" cx="84" cy="300" r="5" opacity=".55"/>
+              <circle class="bubble b2" cx="148" cy="270" r="4" opacity=".45"/>
+              <circle class="bubble b3" cx="176" cy="318" r="6" opacity=".4"/>
+            </g>
+          </g>
+
+          <!-- Falling pour droplet (visible through neck and body) -->
+          <path id="dropAnim" d="M0 -9 C6 -1 8 3 8 6 A8 8 0 1 1 -8 6 C-8 3 -6 -1 0 -9 Z" fill="#59cdfa" opacity="0"/>
+
+          <!-- Equal-part tick marks & labels -->
+          <g id="ticks"></g>
+
+          <!-- Glass wall reflections, thick glass base & crisp outline -->
+          <path d="M62 120 L62 306" stroke="#ffffff" stroke-width="9" stroke-linecap="round" opacity=".78"/>
+          <path d="M75 132 L75 252" stroke="#ffffff" stroke-width="3.5" stroke-linecap="round" opacity=".45"/>
+          <path d="M199 122 L199 304" stroke="#ffffff" stroke-width="4.5" stroke-linecap="round" opacity=".55"/>
+          <path d="M56 329 Q130 345 204 329" fill="none" stroke="#ffffff" stroke-width="5" stroke-linecap="round" opacity=".6"/>
+          <path d="M106 42 L106 64 C106 84 48 84 48 110 L48 326 Q48 344 66 344 L194 344 Q212 344 212 326 L212 110 C212 84 154 84 154 64 L154 42 Z"
+                fill="none" stroke="#5a9fc4" stroke-width="2.5" stroke-linejoin="round"/>
+          <!-- Glass lip & natural cork stopper -->
+          <rect x="99" y="42" width="62" height="10" rx="5" fill="#e7f7ff" fill-opacity=".55" stroke="#6daed0" stroke-width="2.5"/>
+          <path d="M108 16 L152 16 L148 46 L112 46 Z" fill="url(#corkGrad)" stroke="#a97642" stroke-width="2.5" stroke-linejoin="round"/>
+          <path d="M114 23 L146 23 M114 31 L146 31 M116 39 L144 39" stroke="#b98550" stroke-width="1.6" stroke-linecap="round" opacity=".7"/>
+          <circle cx="120" cy="27" r="1.4" fill="#a97642" opacity=".55"/>
+          <circle cx="139" cy="35" r="1.2" fill="#a97642" opacity=".55"/>
+          <path d="M112 17 L118 17 L117 44 L112 44 Z" fill="#fff3dd" opacity=".28"/>
+        </svg>
+      </div>
+      <div class="count-badge" id="countBadge">
+        <span class="count-number" id="filledCount">0</span>
+        <span class="count-label" id="countLabel">of 4 parts filled</span>
+      </div>
+    </section>
+
+    <section class="panel" aria-label="Water cup and controls">
+      <div class="section-label">🥤 A cup of water <span class="hint">Drag or tap the cup</span></div>
+      <div class="cup-wrap">
+        <button class="cup" id="cupBtn" type="button" aria-label="Cup of water. Drag onto the bottle, or tap then tap the bottle to pour one part.">
+          <svg viewBox="0 0 140 150" aria-hidden="true">
+            <defs>
+              <linearGradient id="cupWater" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0" stop-color="#7bddff"/>
+                <stop offset="1" stop-color="#2095d8"/>
+              </linearGradient>
+              <clipPath id="cupClip">
+                <path d="M34 38 L94 38 L98 122 Q98 134 86 134 L44 134 Q32 134 32 122 Z"/>
+              </clipPath>
+            </defs>
+            <!-- Handle -->
+            <path d="M95 56 C124 52 130 92 99 100" fill="none" stroke="#8ccde9" stroke-width="12" stroke-linecap="round"/>
+            <path d="M95 56 C118 53 122 89 99 97" fill="none" stroke="#eaf8ff" stroke-width="5" stroke-linecap="round"/>
+            <!-- Glass body -->
+            <path d="M34 38 L94 38 L98 122 Q98 134 86 134 L44 134 Q32 134 32 122 Z" fill="#f2fbff" stroke="#5aa9d1" stroke-width="4" stroke-linejoin="round"/>
+            <!-- Water inside cup -->
+            <g clip-path="url(#cupClip)">
+              <path d="M26 66 Q42 58 58 66 T90 66 T118 66 L118 140 L26 140 Z" fill="url(#cupWater)"/>
+              <circle cx="52" cy="104" r="4" fill="#fff" opacity=".5"/>
+              <circle cx="80" cy="90" r="3" fill="#fff" opacity=".45"/>
+            </g>
+            <!-- Spout lip -->
+            <path d="M28 36 L40 30 L96 30 L102 38" fill="#eaf8ff" stroke="#5aa9d1" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+            <!-- Cute face -->
+            <circle cx="57" cy="96" r="3.2" fill="#164a69"/>
+            <circle cx="77" cy="96" r="3.2" fill="#164a69"/>
+            <path d="M60 106 Q67 113 74 106" fill="none" stroke="#164a69" stroke-width="2.6" stroke-linecap="round"/>
+            <path d="M45 48 L45 88" stroke="#ffffff" stroke-width="5" stroke-linecap="round" opacity=".75"/>
+            <!-- Splash droplets -->
+            <path d="M30 16 C34 22 36 25 36 28 A6 6 0 1 1 24 28 C24 25 26 22 30 16 Z" fill="#63c8f5"/>
+            <path d="M112 20 C115 25 117 27 117 30 A5 5 0 1 1 107 30 C107 27 109 25 112 20 Z" fill="#9de3ff"/>
+          </svg>
+        </button>
+        <div class="tap-hint" id="tapHint">Drag me onto the bottle!<br>or tap me, then tap the bottle</div>
+      </div>
+      <div class="controls">
+        <button class="btn btn-primary" id="pourBtn" type="button">💧 Pour 1 part</button>
+        <button class="btn btn-ghost" id="undoBtn" type="button">↩ Pour back</button>
+        <button class="btn btn-ghost" id="emptyBtn" type="button">🗑 Empty bottle</button>
+        <button class="btn btn-secondary" id="checkBtn" type="button">✅ Check my fill</button>
+      </div>
+    </section>
+  </div>
+
+  <div class="feedback" id="feedback" role="status" aria-live="polite"></div>
+
+  <div class="success-card" id="successCard" hidden>
+    <div class="success-title">🎉 Wonderful! You made a fraction!</div>
+    <div class="equation" id="equation"></div>
+    <div class="fraction-name" id="fractionName"></div>
+    <div class="success-line" id="successLine"></div>
+    <button class="btn btn-next" id="nextBtn" type="button">Next →</button>
+  </div>
+</div>
+
+<div class="overlay" id="startOverlay">
+  <div class="start-card">
+    <div class="start-emoji" aria-hidden="true">💧</div>
+    <h2>Let's fill the bottle!</h2>
+    <p>Each pour from the cup fills <strong>one equal part</strong>. Count the parts to make the fraction! Drag the cup to the bottle, or tap the cup and then the bottle.</p>
+    <button class="btn btn-start" id="startBtn" type="button">▶ Tap to begin</button>
+    <div class="start-note">🔊 Turn your sound on to hear the questions</div>
+  </div>
+</div>
+
+<script>
+(function () {
+  "use strict";
+
+  /* =========================================================
+     1. PURE LOGIC (testable, no DOM / speech / animation)
+     ========================================================= */
+  const RatioLogic = {
+    /** Greatest common divisor of two non-negative integers. */
+    gcd: function (a, b) {
+      let x = Math.abs(Math.trunc(Number(a) || 0));
+      let y = Math.abs(Math.trunc(Number(b) || 0));
+      while (y !== 0) {
+        const r = x % y;
+        x = y;
+        y = r;
+      }
+      return x;
+    },
+    /**
+     * Reduce filled/parts to lowest terms.
+     * `whole` is the number of simplified units (equals numerator here),
+     * e.g. simplify(2,4) = { numerator:1, denominator:2, whole:1 },
+     *      simplify(4,4) = { numerator:1, denominator:1, whole:1 },
+     *      simplify(0,4) = { numerator:0, denominator:1, whole:0 }.
+     */
+    simplify: function (filled, parts) {
+      if (!Number.isFinite(parts) || parts <= 0) return { numerator: 0, denominator: 1, whole: 0 };
+      const f = Math.max(0, Math.trunc(Number(filled) || 0));
+      const p = Math.trunc(parts);
+      const g = RatioLogic.gcd(f, p) || 1;
+      const numerator = f / g;
+      const denominator = p / g;
+      return { numerator: numerator, denominator: denominator, whole: numerator };
+    },
+    /** Human-readable fraction: "1/4", "1/2", "3/4", "1", "0". */
+    fractionText: function (filled, parts) {
+      const s = RatioLogic.simplify(filled, parts);
+      return s.denominator === 1 ? String(s.numerator) : s.numerator + "/" + s.denominator;
+    },
+    /** True only when filled is exactly the target number of parts. */
+    isTargetMet: function (filled, parts, target) {
+      return Number.isFinite(parts) && parts > 0 &&
+        Number.isFinite(filled) && Number.isFinite(target) && filled === target;
+    },
+    /** Derive gentle feedback from the single `filled` state integer. */
+    scenarioResult: function (filled, parts, target) {
+      const met = RatioLogic.isTargetMet(filled, parts, target);
+      return {
+        filled: filled,
+        parts: parts,
+        target: target,
+        met: met,
+        direction: met ? "exact" : (filled < target ? "more" : "less"),
+        fraction: RatioLogic.fractionText(filled, parts),
+        targetFraction: RatioLogic.fractionText(target, parts),
+        label: met
+          ? "That's it! You filled the right fraction of the bottle."
+          : "Not quite — count the equal parts and try again."
+      };
+    }
+  };
+  window.RatioLogic = RatioLogic; // exposed for testing
+
+  /* =========================================================
+     2. SCENARIOS (in order)
+     ========================================================= */
+  const CHECK_FEEDBACK = "Not quite — count the equal parts and try again.";
+  const SCENARIOS = [
+    {
+      parts: 4, targetParts: 1, fraction: "1/4", name: "one quarter", badge: "ONE QUARTER!",
+      mathLine: "1 out of 4 equal parts",
+      question: "Can you fill one quarter of the bottle with water?",
+      successSpeech: "You filled 1 out of 4 equal parts. That's one quarter — 1 over 4!"
+    },
+    {
+      parts: 4, targetParts: 2, fraction: "1/2", name: "one half", badge: "ONE HALF!",
+      mathLine: "2/4 = 1/2  •  2 out of 4 parts",
+      question: "Now fill half of the bottle with water.",
+      successSpeech: "2 out of 4 parts is the same as 1 out of 2 — one half, 1 over 2!"
+    },
+    {
+      parts: 4, targetParts: 3, fraction: "3/4", name: "three quarters", badge: "THREE QUARTERS!",
+      mathLine: "3 out of 4 equal parts",
+      question: "Can you fill three quarters of the bottle with water?",
+      successSpeech: "3 out of 4 parts — three quarters, 3 over 4!"
+    },
+    {
+      parts: 4, targetParts: 4, fraction: "1", name: "the whole bottle", badge: "THE WHOLE BOTTLE!",
+      mathLine: "4/4 = 1 whole bottle",
+      question: "Can you fill the whole bottle with water?",
+      successSpeech: "4 out of 4 parts is the whole bottle — that's 1!"
+    },
+    {
+      parts: 3, targetParts: 1, fraction: "1/3", name: "one third", badge: "ONE THIRD!",
+      mathLine: "1 out of 3 equal parts",
+      question: "This bottle has 3 equal parts. Can you fill one third of it?",
+      successSpeech: "1 out of 3 parts — one third, 1 over 3!"
+    },
+    {
+      parts: 3, targetParts: 2, fraction: "2/3", name: "two thirds", badge: "TWO THIRDS!",
+      mathLine: "2 out of 3 equal parts",
+      question: "Can you fill two thirds of the bottle with water?",
+      successSpeech: "2 out of 3 parts — two thirds, 2 over 3!"
+    }
+  ];
+
+  /* =========================================================
+     3. STATE & DOM REFERENCES
+     ========================================================= */
+  const $ = function (id) { return document.getElementById(id); };
+  const ui = {
+    progress: $("progress"), questionText: $("questionText"), questionSub: $("questionSub"),
+    qSpeak: $("qSpeak"), bottleDrop: $("bottleDrop"), partsHint: $("partsHint"),
+    ticks: $("ticks"), waterRect: $("waterRect"), waterWave: $("waterWave"),
+    bubbles: $("bubbles"), dropAnim: $("dropAnim"), countBadge: $("countBadge"),
+    filledCount: $("filledCount"), countLabel: $("countLabel"), cup: $("cupBtn"),
+    tapHint: $("tapHint"), pourBtn: $("pourBtn"), undoBtn: $("undoBtn"),
+    emptyBtn: $("emptyBtn"), checkBtn: $("checkBtn"), feedback: $("feedback"),
+    successCard: $("successCard"), equation: $("equation"), fractionName: $("fractionName"),
+    successLine: $("successLine"), nextBtn: $("nextBtn"),
+    startOverlay: $("startOverlay"), startBtn: $("startBtn"), fx: $("fx")
+  };
+
+  // Bottle body geometry (SVG user units)
+  const BODY_TOP = 108;
+  const BODY_BOTTOM = 344;
+  const BODY_HEIGHT = BODY_BOTTOM - BODY_TOP; // 236
+  const WAVE_AMP = 4.5;
+
+  const reduceMotion = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  let scenarioIndex = 0;
+  let filled = 0;          // SINGLE source of truth for water level
+  let solved = false;
+  let started = false;
+  let cupSelected = false;
+  let drag = null;
+  let suppressClick = false;
+  let successTimer = null;
+  let token = 0;
+  let displayLevel = 0;    // animated visual level (in parts, 0..parts)
+  let targetLevel = 0;
+  let levelAnim = null;
+  let wavePhase = 0;
+  let dropAnim = null;     // falling droplet { y, targetY, vy }
+
+  function current() { return SCENARIOS[scenarioIndex]; }
+
+  /* =========================================================
+     4. SPEECH (Web Speech API, graceful fallback)
+     ========================================================= */
+  const speechOK = "speechSynthesis" in window && typeof window.SpeechSynthesisUtterance === "function";
+  function speak(text) {
+    if (!speechOK) return;
+    try {
+      window.speechSynthesis.cancel();
+      const utterance = new SpeechSynthesisUtterance(text);
+      utterance.rate = 0.9;
+      utterance.pitch = 1.08;
+      utterance.lang = "en-US";
+      window.speechSynthesis.speak(utterance);
+    } catch (err) { /* speech is an optional enhancement */ }
+  }
+  function speakQuestion() { speak(current().question); }
+
+  /* =========================================================
+     5. TICK MARKS & WATER RENDERING
+     ========================================================= */
+  function buildTicks(parts) {
+    ui.ticks.innerHTML = "";
+    for (let i = 1; i <= parts; i++) {
+      const y = BODY_BOTTOM - (i / parts) * BODY_HEIGHT;
+      const g = document.createElementNS("http://www.w3.org/2000/svg", "g");
+      g.setAttribute("data-part", String(i));
+
+      const line = document.createElementNS("http://www.w3.org/2000/svg", "line");
+      line.setAttribute("class", "tick-line");
+      line.setAttribute("x1", "50");
+      line.setAttribute("x2", "210");
+      line.setAttribute("y1", y.toFixed(2));
+      line.setAttribute("y2", y.toFixed(2));
+      g.appendChild(line);
+
+      const label = document.createElementNS("http://www.w3.org/2000/svg", "text");
+      label.setAttribute("class", "tick-label");
+      label.setAttribute("x", "224");
+      label.setAttribute("y", (y + 6).toFixed(2));
+      label.textContent = i + "/" + parts;
+      g.appendChild(label);
+
+      ui.ticks.appendChild(g);
+    }
+  }
+
+  function updateTicks() {
+    const nodes = ui.ticks.children;
+    for (let i = 0; i < nodes.length; i++) {
+      const partNumber = Number(nodes[i].getAttribute("data-part"));
+      nodes[i].querySelector(".tick-label").classList.toggle("reached", filled >= partNumber);
+    }
+  }
+
+  /** Draw water from the animated level in parts, with a gentle wavy top edge. */
+  function drawWater() {
+    const s = current();
+    const ratio = Math.max(0, Math.min(1, displayLevel / s.parts));
+    const height = ratio * BODY_HEIGHT;   // exact filled/parts * bodyHeight
+    const y = BODY_BOTTOM - height;
+    ui.waterRect.setAttribute("y", y.toFixed(2));
+    ui.waterRect.setAttribute("height", height.toFixed(2));
+
+    if (height <= 0.2) {
+      ui.waterWave.setAttribute("opacity", "0");
+      ui.bubbles.setAttribute("opacity", "0");
+    } else {
+      const amp = reduceMotion ? 0 : WAVE_AMP;
+      let d = "M 40 " + (y + amp * Math.sin(40 * 0.065 + wavePhase)).toFixed(2);
+      for (let x = 46; x <= 220; x += 6) {
+        d += " L " + x + " " + (y + amp * Math.sin(x * 0.065 + wavePhase)).toFixed(2);
+      }
+      d += " L 220 " + BODY_BOTTOM + " L 40 " + BODY_BOTTOM + " Z";
+      ui.waterWave.setAttribute("d", d);
+      ui.waterWave.setAttribute("opacity", "1");
+      ui.bubbles.setAttribute("opacity", height > 48 ? "1" : "0");
+    }
+  }
+
+  function animateLevel() {
+    if (reduceMotion) {
+      displayLevel = targetLevel;
+      levelAnim = null;
+      drawWater();
+      return;
+    }
+    const startTime = performance.now();
+    const from = displayLevel;
+    const delta = targetLevel - from;
+    const duration = 520;
+    if (Math.abs(delta) < 0.001) { levelAnim = null; drawWater(); return; }
+    if (levelAnim) cancelAnimationFrame(levelAnim);
+    function step(now) {
+      const t = Math.min(1, (now - startTime) / duration);
+      const ease = 1 - Math.pow(1 - t, 3);
+      displayLevel = from + delta * ease;
+      drawWater();
+      if (t < 1) levelAnim = requestAnimationFrame(step);
+      else { displayLevel = targetLevel; levelAnim = null; drawWater(); }
+    }
+    levelAnim = requestAnimationFrame(step);
+  }
+
+  /** Tiny droplet falling from the bottle neck into the water. */
+  function spawnDroplet() {
+    if (reduceMotion) return;
+    dropAnim = { y: 52, vy: 190, targetY: BODY_BOTTOM - (filled / current().parts) * BODY_HEIGHT };
+  }
+
+  function drawDroplet(dt) {
+    if (!dropAnim) return;
+    dropAnim.vy += 620 * dt;
+    dropAnim.y += dropAnim.vy * dt;
+    if (dropAnim.y >= dropAnim.targetY) {
+      ui.dropAnim.setAttribute("opacity", "0");
+      dropAnim = null;
+      return;
+    }
+    ui.dropAnim.setAttribute("transform", "translate(130 " + dropAnim.y.toFixed(1) + ")");
+    ui.dropAnim.setAttribute("opacity", "0.95");
+  }
+
+  function waterLoop(now) {
+    if (!reduceMotion && !document.hidden) {
+      wavePhase += 0.05;
+      drawWater();
+      drawDroplet(1 / 60);
+    }
+    requestAnimationFrame(waterLoop);
+  }
+
+  /* =========================================================
+     6. STATE TRANSITIONS (all counts derived from `filled`)
+     ========================================================= */
+  function setFilled(nextValue, withSplash) {
+    const parts = current().parts;
+    const clamped = Math.max(0, Math.min(parts, Math.trunc(Number(nextValue) || 0)));
+    if (clamped === filled || solved) return;
+    const rising = clamped > filled;
+    filled = clamped;
+    targetLevel = filled;
+    if (withSplash && rising) spawnDroplet();
+    animateLevel();
+    renderState();
+    afterChange();
+  }
+  function pourOnePart() { setFilled(filled + 1, true); }
+  function pourBackOnePart() { setFilled(filled - 1, false); }
+  function emptyBottle() { setFilled(0, false); }
+
+  function renderState() {
+    const s = current();
+    ui.filledCount.textContent = String(filled);
+    ui.countLabel.textContent = "of " + s.parts + " parts filled";
+    ui.bottleDrop.setAttribute(
+      "aria-label",
+      "Bottle with " + s.parts + " equal parts, " + filled + " of " + s.parts +
+      " parts filled. Drop the cup here or press Enter to pour one part."
+    );
+    updateTicks();
+    ui.pourBtn.disabled = solved || filled >= s.parts;
+    ui.undoBtn.disabled = solved || filled <= 0;
+    ui.emptyBtn.disabled = solved || filled <= 0;
+    ui.checkBtn.disabled = solved;
+  }
+
+  function afterChange() {
+    const s = current();
+    if (!solved && RatioLogic.isTargetMet(filled, s.parts, s.targetParts)) {
+      const myToken = token;
+      clearTimeout(successTimer);
+      successTimer = setTimeout(function () {
+        if (token === myToken && !solved) triggerSuccess();
+      }, reduceMotion ? 60 : 560);
+    } else {
+      clearTimeout(successTimer);
+    }
+  }
+
+  function buildScenario() {
+    const s = current();
+    token += 1;
+    clearTimeout(successTimer);
+    cancelFx();
+    if (speechOK) window.speechSynthesis.cancel();
+
+    solved = false;
+    filled = 0;              // single state integer
+    displayLevel = 0;
+    targetLevel = 0;
+    cupSelected = false;
+    dropAnim = null;
+    ui.dropAnim.setAttribute("opacity", "0");
+    if (levelAnim) { cancelAnimationFrame(levelAnim); levelAnim = null; }
+
+    ui.questionText.textContent = s.question;
+    ui.questionSub.textContent = "This bottle has " + s.parts + " equal parts";
+    ui.partsHint.textContent = s.parts + " equal parts";
+    ui.feedback.textContent = "";
+    ui.successCard.hidden = true;
+    ui.countBadge.classList.remove("celebrate");
+    ui.cup.classList.remove("selected");
+    ui.bottleDrop.classList.remove("selected-target", "zone-hover");
+    ui.tapHint.innerHTML = "Drag me onto the bottle!<br>or tap me, then tap the bottle";
+
+    buildTicks(s.parts);
+    renderProgress();
+    renderState();
+    drawWater();
+  }
+
+  function renderProgress() {
+    let html = '<span class="progress-label">Bottle ' + (scenarioIndex + 1) + ' of ' + SCENARIOS.length + '</span>';
+    for (let i = 0; i < SCENARIOS.length; i++) {
+      const cls = i < scenarioIndex ? "dot done" : (i === scenarioIndex ? "dot current" : "dot");
+      html += '<span class="' + cls + '" aria-hidden="true"></span>';
+    }
+    ui.progress.innerHTML = html;
+  }
+
+  function checkFill() {
+    if (solved || !started) return;
+    const s = current();
+    const res = RatioLogic.scenarioResult(filled, s.parts, s.targetParts);
+    if (res.met) {
+      triggerSuccess();
+    } else {
+      ui.feedback.textContent = res.label + (res.direction === "more" ? " Try pouring a little more!" : " Try pouring a little back!");
+      speak(res.label);
+    }
+  }
+
+  function triggerSuccess() {
+    if (solved) return;
+    solved = true;
+    clearTimeout(successTimer);
+    cupSelected = false;
+    ui.cup.classList.remove("selected");
+    ui.bottleDrop.classList.remove("selected-target", "zone-hover");
+    ui.feedback.textContent = "";
+    const s = current();
+    const res = RatioLogic.scenarioResult(filled, s.parts, s.targetParts);
+
+    ui.equation.textContent = res.fraction;
+    ui.fractionName.textContent = s.badge;
+    ui.successLine.textContent = s.mathLine;
+    ui.nextBtn.textContent = scenarioIndex === SCENARIOS.length - 1 ? "Play again ↻" : "Next →";
+    ui.successCard.hidden = false;
+    ui.countBadge.classList.add("celebrate");
+    renderState();
+
+    startCelebration(res.fraction, s.badge);
+    speak(s.successSpeech); // exact success speech from the table
+  }
+
+  /* =========================================================
+     7. POINTER DRAG & DROP + TAP-TO-POUR + KEYBOARD
+     ========================================================= */
+  function isOverBottle(x, y) {
+    const r = ui.bottleDrop.getBoundingClientRect();
+    const pad = 18;
+    return x >= r.left - pad && x <= r.right + pad && y >= r.top - pad && y <= r.bottom + pad;
+  }
+  function clearHover() { ui.bottleDrop.classList.remove("zone-hover"); }
+  function cleanupDrag() {
+    window.removeEventListener("pointermove", onPointerMove);
+    window.removeEventListener("pointerup", onPointerUp);
+    window.removeEventListener("pointercancel", onPointerCancel);
+    clearHover();
+    if (drag && drag.ghost) drag.ghost.remove();
+    ui.cup.classList.remove("is-dragging");
+    drag = null;
+  }
+
+  function onPointerDown(e) {
+    if (!started || solved) return;
+    if (e.pointerType === "mouse" && e.button !== 0) return;
+    const rect = ui.cup.getBoundingClientRect();
+    drag = {
+      pointerId: e.pointerId,
+      startX: e.clientX, startY: e.clientY,
+      offsetX: e.clientX - rect.left, offsetY: e.clientY - rect.top,
+      width: rect.width, height: rect.height,
+      moved: false, ghost: null
+    };
+    window.addEventListener("pointermove", onPointerMove, { passive: false });
+    window.addEventListener("pointerup", onPointerUp);
+    window.addEventListener("pointercancel", onPointerCancel);
+  }
+
+  function onPointerMove(e) {
+    if (!drag || e.pointerId !== drag.pointerId) return;
+    if (!drag.moved) {
+      const dist = Math.hypot(e.clientX - drag.startX, e.clientY - drag.startY);
+      if (dist < 7) return;
+      drag.moved = true;
+      suppressClick = true;
+      const ghost = ui.cup.cloneNode(true);
+      ghost.className = "drag-ghost";
+      ghost.removeAttribute("id");
+      ghost.removeAttribute("type");
+      ghost.setAttribute("aria-hidden", "true");
+      ghost.style.width = drag.width + "px";
+      ghost.style.height = drag.height + "px";
+      document.body.appendChild(ghost);
+      drag.ghost = ghost;
+      ui.cup.classList.add("is-dragging");
+      ui.feedback.textContent = "";
+    }
+    e.preventDefault();
+    const x = e.clientX - drag.offsetX;
+    const y = e.clientY - drag.offsetY;
+    drag.ghost.style.transform = "translate3d(" + x + "px," + y + "px,0) scale(1.08) rotate(-12deg)";
+    if (isOverBottle(e.clientX, e.clientY)) ui.bottleDrop.classList.add("zone-hover");
+    else clearHover();
+  }
+
+  function onPointerUp(e) {
+    if (!drag || e.pointerId !== drag.pointerId) return;
+    const d = drag;
+    const droppedOnBottle = d.moved && isOverBottle(e.clientX, e.clientY);
+    cleanupDrag();
+    if (d.moved) {
+      setTimeout(function () { suppressClick = false; }, 80);
+      if (droppedOnBottle) pourOnePart();
+      else ui.feedback.textContent = "Drop the cup on the bottle to pour one part!";
+    }
+  }
+
+  function onPointerCancel(e) {
+    if (!drag || e.pointerId !== drag.pointerId) return;
+    const wasMoved = drag.moved;
+    cleanupDrag();
+    if (wasMoved) setTimeout(function () { suppressClick = false; }, 80);
+  }
+  window.addEventListener("blur", function () { if (drag) cleanupDrag(); });
+
+  function selectCup() {
+    if (!started || solved) return;
+    cupSelected = !cupSelected;
+    ui.cup.classList.toggle("selected", cupSelected);
+    ui.bottleDrop.classList.toggle("selected-target", cupSelected);
+    ui.tapHint.innerHTML = cupSelected
+      ? "Now tap the bottle to pour 1 part!"
+      : "Drag me onto the bottle!<br>or tap me, then tap the bottle";
+    ui.feedback.textContent = "";
+  }
+
+  ui.cup.addEventListener("pointerdown", onPointerDown);
+  ui.cup.addEventListener("click", function (e) {
+    e.stopPropagation();
+    if (suppressClick) return;
+    selectCup();
+  });
+  ui.bottleDrop.addEventListener("click", function () {
+    if (suppressClick || !started || solved) return;
+    if (cupSelected) {
+      cupSelected = false;
+      ui.cup.classList.remove("selected");
+      ui.bottleDrop.classList.remove("selected-target");
+      ui.tapHint.innerHTML = "Drag me onto the bottle!<br>or tap me, then tap the bottle";
+    }
+    pourOnePart(); // tapping bottle also pours for keyboard / tap-to-pour
+  });
+  ui.bottleDrop.addEventListener("keydown", function (e) {
+    if (e.key === "Enter" || e.key === " ") {
+      e.preventDefault();
+      if (!started || solved) return;
+      cupSelected = false;
+      ui.cup.classList.remove("selected");
+      ui.bottleDrop.classList.remove("selected-target");
+      pourOnePart();
+    }
+  });
+  ui.bottleDrop.addEventListener("dragover", function (e) { e.preventDefault(); });
+  ui.bottleDrop.addEventListener("drop", function (e) { e.preventDefault(); });
+
+  /* =========================================================
+     8. CANVAS CELEBRATION (confetti + elastic-zoom fraction badge)
+     ========================================================= */
+  const ctx = ui.fx.getContext("2d");
+  let particles = [];
+  let zoom = null;
+  let animId = null;
+  let lastFrame = 0;
+  const CONFETTI_COLORS = ["#ff8a3d", "#ffd45c", "#58d6a8", "#63c8f5", "#ff6b9d", "#c69bff"];
+
+  function resizeCanvas() {
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    ui.fx.width = Math.round(window.innerWidth * dpr);
+    ui.fx.height = Math.round(window.innerHeight * dpr);
+    ui.fx.style.width = window.innerWidth + "px";
+    ui.fx.style.height = window.innerHeight + "px";
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  }
+  window.addEventListener("resize", resizeCanvas);
+  resizeCanvas();
+
+  function cancelFx() {
+    if (animId) cancelAnimationFrame(animId);
+    animId = null;
+    particles = [];
+    zoom = null;
+    ctx.clearRect(0, 0, window.innerWidth, window.innerHeight);
+  }
+
+  function elasticOut(t) {
+    if (t <= 0) return 0;
+    if (t >= 1) return 1;
+    return Math.pow(2, -10 * t) * Math.sin((t * 10 - 0.75) * (2 * Math.PI) / 3) + 1;
+  }
+
+  function startCelebration(fraction, badgeText) {
+    resizeCanvas();
+    particles = [];
+    const count = reduceMotion ? 0 : 130;
+    for (let i = 0; i < count; i++) {
+      particles.push({
+        x: Math.random() * window.innerWidth,
+        y: -20 - Math.random() * window.innerHeight * 0.75,
+        vx: (Math.random() - 0.5) * 140,
+        vy: 80 + Math.random() * 190,
+        size: 6 + Math.random() * 10,
+        rot: Math.random() * Math.PI * 2,
+        vr: (Math.random() - 0.5) * 9,
+        color: CONFETTI_COLORS[i % CONFETTI_COLORS.length],
+        shape: i % 3
+      });
+    }
+    zoom = { start: performance.now(), duration: reduceMotion ? 1800 : 3200, fraction: fraction, badge: badgeText };
+    if (!animId) {
+      lastFrame = performance.now();
+      animId = requestAnimationFrame(animateFx);
+    }
+  }
+
+  function drawStar(x, y, r, color) {
+    ctx.save();
+    ctx.translate(x, y);
+    ctx.fillStyle = color;
+    ctx.beginPath();
+    for (let i = 0; i < 8; i++) {
+      const rr = i % 2 === 0 ? r : r * 0.42;
+      const a = i * Math.PI / 4 - Math.PI / 2;
+      if (i === 0) ctx.moveTo(Math.cos(a) * rr, Math.sin(a) * rr);
+      else ctx.lineTo(Math.cos(a) * rr, Math.sin(a) * rr);
+    }
+    ctx.closePath();
+    ctx.fill();
+    ctx.restore();
+  }
+
+  function drawZoomBadge(t, now) {
+    const grow = reduceMotion ? 1 : Math.max(0.05, elasticOut(Math.min(t / 0.9, 1)));
+    const alpha = t > zoom.duration - 0.55 ? Math.max(0, (zoom.duration - t) / 0.55) : 1;
+    const rect = ui.bottleDrop.getBoundingClientRect();
+    const cx = Math.max(110, Math.min(window.innerWidth - 110, rect.left + rect.width / 2));
+    const cy = Math.max(130, Math.min(window.innerHeight - 130, rect.top + rect.height / 2));
+    const radius = Math.min(96, Math.max(68, window.innerWidth * 0.14)) * grow;
+
+    ctx.save();
+    ctx.globalAlpha = alpha;
+    ctx.translate(cx, cy);
+
+    const glow = ctx.createRadialGradient(0, 0, radius * 0.3, 0, 0, radius * 1.5);
+    glow.addColorStop(0, "rgba(99, 200, 245, .75)");
+    glow.addColorStop(1, "rgba(99, 200, 245, 0)");
+    ctx.fillStyle = glow;
+    ctx.beginPath();
+    ctx.arc(0, 0, radius * 1.5, 0, Math.PI * 2);
+    ctx.fill();
+
+    ctx.fillStyle = "#fffdf5";
+    ctx.strokeStyle = "#1892cc";
+    ctx.lineWidth = 6;
+    ctx.beginPath();
+    ctx.arc(0, 0, radius, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+
+    // Big fraction drawn on canvas
+    ctx.fillStyle = "#0e6fa3";
+    ctx.textAlign = "center";
+    ctx.textBaseline = "middle";
+    const fracFont = Math.round(radius * (zoom.fraction.length > 2 ? 0.92 : 1.18));
+    ctx.font = "900 " + fracFont + 'px "Nunito", "Comic Sans MS", sans-serif';
+    ctx.fillText(zoom.fraction, 0, -radius * 0.14);
+
+    ctx.fillStyle = "#d96a1c";
+    const nameFont = Math.max(11, Math.round(radius * (zoom.badge.length > 11 ? 0.16 : 0.2)));
+    ctx.font = "900 " + nameFont + 'px "Nunito", "Comic Sans MS", sans-serif';
+    ctx.fillText(zoom.badge, 0, radius * 0.52);
+
+    if (!reduceMotion) {
+      for (let k = 0; k < 8; k++) {
+        const ang = k * Math.PI / 4 + now / 900;
+        const r = radius * 1.32;
+        drawStar(Math.cos(ang) * r, Math.sin(ang) * r, 5 + grow * 4, CONFETTI_COLORS[k % CONFETTI_COLORS.length]);
+      }
+    }
+    ctx.restore();
+  }
+
+  function animateFx(now) {
+    const dt = Math.min((now - lastFrame) / 1000, 0.05);
+    lastFrame = now;
+    ctx.clearRect(0, 0, window.innerWidth, window.innerHeight);
+
+    for (let i = 0; i < particles.length; i++) {
+      const p = particles[i];
+      p.x += p.vx * dt;
+      p.y += p.vy * dt;
+      p.vy += 170 * dt;
+      p.rot += p.vr * dt;
+      ctx.save();
+      ctx.translate(p.x, p.y);
+      ctx.rotate(p.rot);
+      ctx.fillStyle = p.color;
+      if (p.shape === 0) ctx.fillRect(-p.size / 2, -p.size / 3, p.size, p.size * 0.66);
+      else if (p.shape === 1) { ctx.beginPath(); ctx.arc(0, 0, p.size * 0.42, 0, Math.PI * 2); ctx.fill(); }
+      else drawStar(0, 0, p.size * 0.6, p.color);
+      ctx.restore();
+    }
+    particles = particles.filter(function (p) { return p.y < window.innerHeight + 40; });
+
+    if (zoom) {
+      const t = (now - zoom.start) / 1000;
+      if (t < zoom.duration) drawZoomBadge(t, now);
+      else zoom = null;
+    }
+    if (particles.length || zoom) animId = requestAnimationFrame(animateFx);
+    else { animId = null; ctx.clearRect(0, 0, window.innerWidth, window.innerHeight); }
+  }
+
+  /* =========================================================
+     9. BUTTONS & INIT
+     ========================================================= */
+  ui.startBtn.addEventListener("click", function () {
+    if (started) return;
+    started = true;
+    ui.startOverlay.hidden = true;
+    if (!speechOK) ui.feedback.textContent = "Sound is not available here, but all the words are right on screen! 😊";
+    speakQuestion();
+  });
+  ui.qSpeak.addEventListener("click", speakQuestion);
+  ui.pourBtn.addEventListener("click", function () { if (started) pourOnePart(); });
+  ui.undoBtn.addEventListener("click", function () { if (started) pourBackOnePart(); });
+  ui.emptyBtn.addEventListener("click", function () { if (started) emptyBottle(); });
+  ui.checkBtn.addEventListener("click", checkFill);
+  ui.nextBtn.addEventListener("click", function () {
+    scenarioIndex = (scenarioIndex + 1) % SCENARIOS.length;
+    buildScenario();
+    speakQuestion();
+  });
+
+  buildScenario();
+  requestAnimationFrame(waterLoop);
+})();
+</script>
+</body>
+</html>
