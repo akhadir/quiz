@@ -81,6 +81,38 @@
   .dot.done { background: var(--mint); border-color: #2cb58a; }
   .dot.current { background: var(--orange); border-color: var(--orange-dark); transform: scale(1.3); }
 
+  /* Setup / custom */
+  .setup-card {
+    background: #fffdf8;
+    border: 3px solid #ffd9a8;
+    border-radius: 20px;
+    box-shadow: 0 6px 0 rgba(120,74,40,.08);
+    padding: 12px 14px;
+    margin-bottom: 14px;
+  }
+  .setup-title { font-size: 16px; font-weight: 900; color: #7a3b16; margin-bottom: 8px; }
+  .setup-row { display: flex; flex-wrap: wrap; gap: 10px 14px; align-items: end; }
+  .setup-field { display: flex; flex-direction: column; gap: 4px; font-size: 13px; font-weight: 800; color: var(--muted); }
+  .stepper { display: flex; align-items: center; gap: 6px; }
+  .step-btn {
+    width: 38px; height: 38px; border-radius: 12px; border: 2px solid #e7c9a8;
+    background: #fff7ec; color: #7a3b16; font-size: 22px; font-weight: 900; cursor: pointer;
+    line-height: 1;
+  }
+  .step-btn:hover { background: #ffefd8; }
+  .step-btn:focus-visible, .setup-field input:focus-visible { outline: 3px solid #ffbf69; outline-offset: 2px; }
+  .setup-field input {
+    width: 64px; height: 38px; border-radius: 12px; border: 2px solid #e7c9a8;
+    text-align: center; font: inherit; font-size: 20px; font-weight: 900; color: var(--ink); background: #fff;
+  }
+  .setup-go { padding: 10px 18px; min-height: 42px; font-size: 16px; }
+  .setup-note { margin-top: 8px; font-size: 13px; font-weight: 700; color: #8a5a3a; }
+  .remainder-pill {
+    display: inline-block; margin-left: 8px; padding: 2px 10px; border-radius: 999px;
+    background: #fff1c9; border: 2px solid #f0c96a; color: #8a5a12; font-size: 13px; font-weight: 900;
+    vertical-align: middle;
+  }
+
   /* Question card */
   .question-card {
     background: linear-gradient(135deg, #fffdf8 0%, #fff3d6 100%);
@@ -439,8 +471,22 @@
     <button class="q-speak" id="qSpeak" type="button" aria-label="Replay the question">🔊</button>
   </section>
 
+  <section class="setup-card" aria-label="Set up your own division">
+    <div class="setup-title">🧮 Try your own numbers</div>
+    <div class="setup-row">
+      <label class="setup-field"><span>Chocolates</span>
+        <div class="stepper"><button type="button" class="step-btn" id="chocMinus" aria-label="Fewer chocolates">−</button><input id="chocInput" type="number" min="1" max="12" value="7"><button type="button" class="step-btn" id="chocPlus" aria-label="More chocolates">+</button></div>
+      </label>
+      <label class="setup-field"><span>Friends</span>
+        <div class="stepper"><button type="button" class="step-btn" id="friendMinus" aria-label="Fewer friends">−</button><input id="friendInput" type="number" min="1" max="6" value="3"><button type="button" class="step-btn" id="friendPlus" aria-label="More friends">+</button></div>
+      </label>
+      <button class="btn btn-primary setup-go" id="customBtn" type="button">Try it!</button>
+    </div>
+    <div class="setup-note">Tip: sometimes there will be a chocolate left over — that's called a <strong>remainder</strong>!</div>
+  </section>
+
   <section class="tray-section" aria-label="Chocolates to share">
-    <div class="section-label">🍫 Chocolates to share <span class="hint">Drag each chocolate to a friend</span></div>
+    <div class="section-label">🍫 Chocolates to share <span class="hint" id="trayHint">Drag each chocolate to a friend</span></div>
     <div class="tray drop-zone" id="tray" data-zone="tray" role="group" aria-label="Chocolate tray, drop here to take a chocolate back"></div>
   </section>
 
@@ -483,17 +529,23 @@
      1. PURE LOGIC (testable, no DOM / speech / animation)
      ========================================================= */
   const Logic = {
-    /** Equal share per friend (total divided by friend count). */
+    /** Whole-number share result: each, remainder, total, friends. */
+    share: function (total, friendCount) {
+      if (!Number.isFinite(total) || !Number.isFinite(friendCount) || friendCount <= 0) return null;
+      if (!Number.isInteger(total) || !Number.isInteger(friendCount) || total < 0) return null;
+      return { each: Math.floor(total / friendCount), remainder: total % friendCount, total: total, friends: friendCount };
+    },
     perFriend: function (total, friendCount) {
-      if (!Number.isFinite(total) || !Number.isFinite(friendCount) || friendCount <= 0) return 0;
-      return total / friendCount;
+      const s = Logic.share(total, friendCount);
+      return s ? s.each : 0;
     },
     /**
      * placements[i] = friend index (0..friendCount-1) or null if still in the tray.
      * Counts are always derived from placements, so a drop can never double-count.
+     * Correct when every friend has exactly `each` and `remainder` are left in tray.
      */
     evaluate: function (total, friendCount, placements) {
-      const share = Logic.perFriend(total, friendCount);
+      const s = Logic.share(total, friendCount) || { each: 0, remainder: 0, total: total, friends: friendCount };
       const counts = Array.from({ length: friendCount }, function () { return 0; });
       let placed = 0;
       for (let i = 0; i < placements.length; i++) {
@@ -503,45 +555,77 @@
           placed += 1;
         }
       }
-      const complete = placements.length === total && placed === total;
-      const equal = share > 0 && counts.every(function (c) { return c === share; });
+      const inTray = Math.max(0, total - placed);
+      const equal = friendCount > 0 && counts.every(function (c) { return c === s.each; });
+      const remainderLeft = inTray === s.remainder;
+      const correct = equal && remainderLeft && placements.length === total;
       return {
-        share: share,
+        share: s.each,
+        each: s.each,
+        remainder: s.remainder,
         counts: counts,
         placed: placed,
-        remaining: Math.max(0, total - placed),
-        complete: complete,
+        inTray: inTray,
+        remaining: inTray,
+        complete: placements.length === total && placed === total,
         equal: equal,
-        correct: complete && equal
+        remainderLeft: remainderLeft,
+        correct: correct
       };
+    },
+    equationText: function (total, friends) {
+      const s = Logic.share(total, friends);
+      if (!s) return total + " \u00F7 " + friends + " = ?";
+      if (s.remainder === 0) return total + " \u00F7 " + friends + " = " + s.each;
+      return total + " \u00F7 " + friends + " = " + s.each + " remainder " + s.remainder;
+    },
+    numberWord: function (n) {
+      const words = ["zero","one","two","three","four","five","six","seven","eight","nine","ten","eleven","twelve"];
+      return words[n] || String(n);
+    },
+    resultSpeech: function (total, friends) {
+      const s = Logic.share(total, friends);
+      if (!s) return "";
+      const eachWord = Logic.numberWord(s.each);
+      const chocWord = s.each === 1 ? "chocolate" : "chocolates";
+      if (s.remainder === 0) {
+        return "You have shared " + eachWord + " " + chocWord + " with each friend. So, " + total + " divided by " + friends + " is " + s.each + ".";
+      }
+      const remWord = Logic.numberWord(s.remainder);
+      const remChoc = s.remainder === 1 ? "chocolate" : "chocolates";
+      return "You have shared " + eachWord + " " + chocWord + " with each friend, and " + remWord + " " + remChoc + " left over. So, " + total + " divided by " + friends + " is " + s.each + " remainder " + s.remainder + ".";
     }
   };
   window.DivisionLogic = Logic; // exposed for testing
 
   /* =========================================================
-     2. SCENARIOS (in order)
+     2. SCENARIOS (in order) + CUSTOM BUILDER
      ========================================================= */
   const QUESTION = "How will you share the chocolate equally among friends?";
-  const CHECK_FEEDBACK = "Not quite. Try to give each friend the same number of chocolates.";
+  const CHECK_FEEDBACK_EQUAL = "Not quite. Try to give each friend the same number of chocolates.";
+  const CHECK_FEEDBACK_REMAINDER = "Almost! Give each friend the same number, and leave the extra chocolate in the tray. That's the remainder.";
+  const NAME_POOL = ["Ana", "Ben", "Cam", "Dia", "Eli", "Fia"];
+
+  function makeScenario(total, friends, custom) {
+    const names = NAME_POOL.slice(0, friends);
+    const s = Logic.share(total, friends) || { each: 0, remainder: 0, total: total, friends: friends };
+    return {
+      total: total,
+      friends: friends,
+      names: names,
+      equation: Logic.equationText(total, friends),
+      resultSpeech: Logic.resultSpeech(total, friends),
+      each: s.each,
+      remainder: s.remainder,
+      custom: !!custom
+    };
+  }
+
   const SCENARIOS = [
-    {
-      total: 3, friends: 3, names: ["Ana", "Ben", "Cam"],
-      equation: "3 ÷ 3 = 1",
-      shareWord: "one",
-      resultSpeech: "You have shared one chocolate with each friend. So, 3 divided by 3 is 1."
-    },
-    {
-      total: 4, friends: 4, names: ["Ana", "Ben", "Cam", "Dia"],
-      equation: "4 ÷ 4 = 1",
-      shareWord: "one",
-      resultSpeech: "You have shared one chocolate with each friend. So, 4 divided by 4 is 1."
-    },
-    {
-      total: 6, friends: 3, names: ["Ana", "Ben", "Cam"],
-      equation: "6 ÷ 3 = 2",
-      shareWord: "two",
-      resultSpeech: "You have shared two chocolates with each friend. So, 6 divided by 3 is 2."
-    }
+    makeScenario(3, 3),
+    makeScenario(4, 4),
+    makeScenario(6, 3),
+    makeScenario(7, 3) // remainder lesson: 2 each, 1 left over
   ];
 
   /* =========================================================
@@ -614,10 +698,12 @@
   const $ = function (id) { return document.getElementById(id); };
   const ui = {
     progress: $("progress"), questionText: $("questionText"), questionSub: $("questionSub"),
-    qSpeak: $("qSpeak"), tray: $("tray"), friendsGrid: $("friendsGrid"), feedback: $("feedback"),
+    qSpeak: $("qSpeak"), tray: $("tray"), trayHint: $("trayHint"), friendsGrid: $("friendsGrid"), feedback: $("feedback"),
     successCard: $("successCard"), equation: $("equation"), successLine: $("successLine"),
     nextBtn: $("nextBtn"), checkBtn: $("checkBtn"), hearBtn: $("hearBtn"), resetBtn: $("resetBtn"),
-    startOverlay: $("startOverlay"), startBtn: $("startBtn"), fx: $("fx")
+    startOverlay: $("startOverlay"), startBtn: $("startBtn"), fx: $("fx"),
+    chocInput: $("chocInput"), friendInput: $("friendInput"), customBtn: $("customBtn"),
+    chocMinus: $("chocMinus"), chocPlus: $("chocPlus"), friendMinus: $("friendMinus"), friendPlus: $("friendPlus")
   };
 
   let scenarioIndex = 0;
@@ -634,7 +720,8 @@
   let successTimer = null;
   let token = 0;             // guards against stale timers after scenario change
 
-  function current() { return SCENARIOS[scenarioIndex]; }
+  var currentScenarioOverride = null;
+  function current() { return currentScenarioOverride || SCENARIOS[scenarioIndex]; }
 
   /* =========================================================
      5. SPEECH (Web Speech API)
@@ -653,17 +740,24 @@
   }
   function speakQuestion() {
     const s = current();
-    speak(QUESTION + " There are " + s.total + " chocolates and " + s.friends + " friends.");
+    var msg = QUESTION + " There are " + s.total + " chocolates and " + s.friends + " friends.";
+    if (s.remainder > 0) msg += " Watch out — there may be some left over.";
+    speak(msg);
   }
 
   /* =========================================================
      6. BUILD & RENDER A SCENARIO
      ========================================================= */
   function renderProgress() {
-    let html = '<span class="progress-label">Story ' + (scenarioIndex + 1) + ' of ' + SCENARIOS.length + '</span>';
-    for (let i = 0; i < SCENARIOS.length; i++) {
-      const cls = i < scenarioIndex ? "dot done" : (i === scenarioIndex ? "dot current" : "dot");
-      html += '<span class="' + cls + '" aria-hidden="true"></span>';
+    const s = current();
+    let html = '<span class="progress-label">' + (s.custom ? "Your turn" : "Story " + (scenarioIndex + 1) + " of " + SCENARIOS.length) + '</span>';
+    if (!s.custom) {
+      for (let i = 0; i < SCENARIOS.length; i++) {
+        const cls = i < scenarioIndex ? "dot done" : (i === scenarioIndex ? "dot current" : "dot");
+        html += '<span class="' + cls + '" aria-hidden="true"></span>';
+      }
+    } else {
+      html += '<span class="remainder-pill">custom</span>';
     }
     ui.progress.innerHTML = html;
   }
@@ -679,7 +773,8 @@
 
     placements = new Array(s.total).fill(null);
     ui.questionText.textContent = QUESTION;
-    ui.questionSub.textContent = s.total + " chocolates  •  " + s.friends + " friends";
+    const remNote = s.remainder > 0 ? ' <span class="remainder-pill">remainder possible</span>' : "";
+    ui.questionSub.innerHTML = s.total + " chocolates  •  " + s.friends + " friends" + remNote;
     ui.feedback.textContent = "";
     ui.successCard.hidden = true;
     ui.checkBtn.hidden = false;
@@ -689,6 +784,9 @@
     ui.friendsGrid.innerHTML = "";
     ui.friendsGrid.style.setProperty("--cols", s.friends);
     ui.friendsGrid.setAttribute("data-friends", String(s.friends));
+    ui.trayHint.textContent = s.remainder > 0 ? "Share equally — extra can stay in the tray" : "Drag each chocolate to a friend";
+    ui.chocInput.value = String(s.total);
+    ui.friendInput.value = String(s.friends);
 
     chocEls = [];
     for (let i = 0; i < s.total; i++) {
@@ -740,17 +838,23 @@
       const friendName = p === null ? "the tray" : current().names[p];
       el.setAttribute("aria-label", "Chocolate " + (i + 1) + " with " + friendName + ". Drag to move, or tap to select.");
     }
-    const res = Logic.evaluate(current().total, current().friends, placements);
+    const s = current();
+    const res = Logic.evaluate(s.total, s.friends, placements);
     for (let f = 0; f < res.counts.length; f++) {
       countNumbers[f].textContent = String(res.counts[f]);
-      countNumbers[f].setAttribute("aria-label", res.counts[f] + " chocolates for " + current().names[f]);
+      countNumbers[f].setAttribute("aria-label", res.counts[f] + " chocolates for " + s.names[f]);
+    }
+    // Live gentle hint for remainder situations
+    if (!solved && res.inTray > 0 && res.equal && s.remainder > 0 && res.inTray !== s.remainder) {
+      // no noisy hint during mid-drag state
     }
     return res;
   }
 
   function afterChange() {
-    const res = Logic.evaluate(current().total, current().friends, placements);
-    if (!solved && res.complete && res.correct) {
+    const s = current();
+    const res = Logic.evaluate(s.total, s.friends, placements);
+    if (!solved && res.correct) {
       const myToken = token;
       clearTimeout(successTimer);
       successTimer = setTimeout(function () {
@@ -893,13 +997,22 @@
      ========================================================= */
   function checkSharing() {
     if (solved || !started) return;
-    const res = Logic.evaluate(current().total, current().friends, placements);
-    if (res.complete && res.correct) {
+    const s = current();
+    const res = Logic.evaluate(s.total, s.friends, placements);
+    if (res.correct) {
       triggerSuccess();
-    } else {
-      ui.feedback.textContent = CHECK_FEEDBACK;
-      speak(CHECK_FEEDBACK);
+      return;
     }
+    var msg;
+    if (!res.equal) {
+      msg = CHECK_FEEDBACK_EQUAL;
+    } else if (s.remainder > 0 && res.inTray !== s.remainder) {
+      msg = CHECK_FEEDBACK_REMAINDER;
+    } else {
+      msg = CHECK_FEEDBACK_EQUAL;
+    }
+    ui.feedback.textContent = msg;
+    speak(msg);
   }
 
   function triggerSuccess() {
@@ -910,15 +1023,21 @@
     const s = current();
     const res = Logic.evaluate(s.total, s.friends, placements);
     ui.feedback.textContent = "";
-    ui.equation.textContent = s.equation;
-    ui.successLine.textContent = s.shareWord.charAt(0).toUpperCase() + s.shareWord.slice(1) +
-      " chocolate" + (s.shareWord === "one" ? "" : "s") + " for each friend!";
-    ui.nextBtn.textContent = scenarioIndex === SCENARIOS.length - 1 ? "Play again ↻" : "Next →";
+    ui.equation.textContent = Logic.equationText(s.total, s.friends);
+    if (s.remainder === 0) {
+      const eachWord = Logic.numberWord(s.each).charAt(0).toUpperCase() + Logic.numberWord(s.each).slice(1);
+      ui.successLine.textContent = eachWord + " chocolate" + (s.each === 1 ? "" : "s") + " for each friend!";
+    } else {
+      const remWord = Logic.numberWord(s.remainder);
+      ui.successLine.textContent = Logic.numberWord(s.each).charAt(0).toUpperCase() + Logic.numberWord(s.each).slice(1) +
+        " each, with " + remWord + " left over — that's the remainder!";
+    }
+    ui.nextBtn.textContent = s.custom ? "Next story →" : (scenarioIndex === SCENARIOS.length - 1 ? "Play again ↻" : "Next →");
     ui.successCard.hidden = false;
     ui.checkBtn.hidden = true;
     countBadges.forEach(function (b) { b.classList.add("celebrate"); });
-    startCelebration(res.share);
-    speak(s.resultSpeech);
+    startCelebration(res.each);
+    speak(Logic.resultSpeech(s.total, s.friends));
   }
 
   ui.startBtn.addEventListener("click", function () {
